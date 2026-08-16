@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Beviamo Menu
 
-## Getting Started
+Storefront for Beviamo, a craft beer shop. It renders a product grid and
+per-beer detail pages backed by a Shopify Storefront API, with cart
+management via Shopify's Hydrogen React SDK.
 
-First, run the development server:
+## Stack
+
+- [Next.js 14](https://nextjs.org/) (App Router)
+- [React 18](https://react.dev/)
+- [@shopify/hydrogen-react](https://shopify.dev/docs/api/hydrogen-react) — Storefront API client, `ShopifyProvider`/`CartProvider`, cart hooks
+- [MUI](https://mui.com/) (`@mui/material`, `@mui/icons-material`) + [Emotion](https://emotion.sh/)
+- [Tailwind CSS](https://tailwindcss.com/)
+
+## Getting started
+
+Install dependencies (this repo uses `pnpm`, based on `pnpm-lock.yaml`):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run the dev server:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+Open [http://localhost:3000](http://localhost:3000) to see the product grid.
 
-## Learn More
+Other scripts:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm build   # production build
+pnpm start   # run the production build
+pnpm lint    # lint with eslint-config-next
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+```
+src/
+  app/
+    api/graphql/route.js     # Server-side proxy that forwards GraphQL queries to Shopify
+    cervejas/[slug]/page.js  # Beer detail page (gallery, rating, description)
+    layout.js                # Root layout, wraps the app in the Shopify context
+    page.js                  # Home page: fetches and renders the product grid
+  clients/
+    shopify.js                # Hydrogen React Storefront API client config
+  components/
+    Cart.js, CartLine.js      # Cart drawer and line-item UI
+    ProductCard.js            # Product grid card
+    CheckoutForm.js           # Stripe payment form (not yet wired up)
+    ui/SectionTitle.js        # Reusable section heading
+  context/
+    shopify.js                 # ShopifyProvider + CartProvider wrapper with cart drawer
+  queries/
+    productCard.js, productDetails.js, productDetailsMany.js,
+    productsByVendor.js, partnerProducts.js  # Raw GraphQL query strings
+```
 
-## Deploy on Vercel
+## How data flows
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Client components (e.g. `src/app/page.js`) build a GraphQL query and POST
+   it to the internal `/api/graphql` route, along with the Storefront API
+   URL and headers from `src/clients/shopify.js`.
+2. The API route (`src/app/api/graphql/route.js`) forwards the request to
+   Shopify's Storefront API server-side and returns the JSON response.
+3. Product data includes custom metafields (`abv`, `ibu`, `nota_untappd`,
+   `pasteurizada`, `validade`, `volume`) used to render beer-specific details
+   like ABV, IBU, and Untappd rating.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Cart state is managed client-side by Hydrogen React's `CartProvider`
+(`src/context/shopify.js`), which opens a MUI `Drawer` showing `Cart.js`
+whenever a line item is added.
+
+## Known gaps
+
+- `CheckoutForm.js` depends on `@stripe/react-stripe-js`, which isn't yet a
+  project dependency — checkout isn't wired up to any page yet.
+- The storefront API tokens in `src/clients/shopify.js` and
+  `src/app/api/graphql/route.js` are currently hardcoded rather than read
+  from environment variables.

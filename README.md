@@ -1,6 +1,8 @@
 # Beviamo Menu
 
-Storefront for Beviamo, a craft beer shop. It renders a product grid and
+A digital menu built for the Beviamo launch event — not the official store
+site. It gave guests at the event an easy way to see which beers were
+available and order them on the spot. It renders a product grid and
 per-beer detail pages backed by a Shopify Storefront API, with cart
 management via Shopify's Hydrogen React SDK.
 
